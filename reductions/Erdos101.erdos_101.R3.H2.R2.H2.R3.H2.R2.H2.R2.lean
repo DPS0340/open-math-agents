@@ -1,0 +1,49 @@
+import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2
+
+namespace OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R2
+
+open EuclideanGeometry Finset
+open scoped Classical
+
+def H1 : Prop :=
+  ∀ W B : Finset ℝ², B ⊆ W → (W \ B).card + B.card = W.card
+
+def H2 : Prop :=
+  ∀ S : Finset ℝ², NonCollinearFor 5 (S : Set ℝ²) →
+    ∀ A : Finset (AffineSubspace ℝ ℝ²),
+      (∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
+      ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4
+
+def H3 : Prop :=
+  ∀ S : Finset ℝ², ∀ A : Finset (AffineSubspace ℝ ℝ²),
+    (∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
+    ∀ L₁ ∈ A, ∀ L₂ ∈ A, L₁ ≠ L₂ →
+      ((S.filter (fun p => p ∈ L₁)) ∩ (S.filter (fun p => p ∈ L₂))).card ≤ 1
+
+def H4 : Prop :=
+  ∀ s C : ℕ, 7 ≤ s → ∃ N : ℕ, ∀ T B : Finset ℝ², N ≤ T.card →
+  NonCollinearFor 5 (T : Set ℝ²) → B ⊆ T → B.card ^ 2 ≤ C * T.card →
+  (∀ p ∈ T, p ∈ B ∨ ∃ a ∈ B, ∃ b ∈ B, ∃ c ∈ B, ∃ d ∈ B,
+    a ≠ b ∧ c ≠ d ∧ line[ℝ, a, b] ≠ line[ℝ, c, d] ∧ p ∈ line[ℝ, a, b] ∧ p ∈ line[ℝ, c, d]) →
+  (∀ G ⊆ B,
+    let U := T.filter fun p => ¬ (p ∈ G ∨ ∃ a ∈ G, ∃ b ∈ G, ∃ c ∈ G, ∃ d ∈ G,
+      a ≠ b ∧ c ≠ d ∧ line[ℝ, a, b] ≠ line[ℝ, c, d] ∧ p ∈ line[ℝ, a, b] ∧ p ∈ line[ℝ, c, d])
+    (∀ L ∈ linesWithPointsFor 4 (T : Set ℝ²),
+      3 ≤ ((T.filter fun p => p ∈ L).filter (fun p => p ∉ U)).card →
+      ∃ a ∈ G, ∃ b ∈ G, a ≠ b ∧ line[ℝ, a, b] = L) →
+    T.card ^ 2 ≤ s * U.card ^ 2) →
+  ∀ A : Finset (AffineSubspace ℝ ℝ²),
+  (∀ L ∈ A, L ∈ linesWithPointsFor 4 (T : Set ℝ²) ∧ ∀ b ∈ B, b ∉ L) →
+  (T \ B).card + B.card = T.card →
+  (∀ L ∈ A, (T.filter (fun p => p ∈ L)).card = 4) →
+  (∀ L₁ ∈ A, ∀ L₂ ∈ A, L₁ ≠ L₂ → ((T.filter (fun p => p ∈ L₁)) ∩ (T.filter (fun p => p ∈ L₂))).card ≤ 1) →
+  2 * s * A.card < T.card ^ 2
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2.H2 := by
+  intro h1 h2 h3 h4 s C hs
+  obtain ⟨N, hN⟩ := h4 s C hs
+  refine ⟨N, fun T B hTN h5 hBT hB hcov hG A hA => ?_⟩
+  have hA4 : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (T : Set ℝ²) := fun L hL => (hA L hL).1
+  exact hN T B hTN h5 hBT hB hcov hG A hA (h1 T B hBT) (h2 T h5 A hA4) (h3 T A hA4)
+
+end OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R2
