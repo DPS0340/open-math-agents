@@ -1,0 +1,77 @@
+import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R2
+
+/-!
+# Reduction Erdos1052.erdos_1052.R1.H2.R2.H3.R2.H4.R1
+
+Substantive 4-hypothesis reduction of `Erdos1052.erdos_1052.R1.H2.R2.H3.R2.H4` combining odd-part seed decomposition (`H1`), QR trichotomy across `a mod 4` (`H2`), and the rational abundancy pinch (`H3`), while eliminating
+`padicValNat 2 n ≤ 2` directly in `main` into `max 2 A`.
+
+Credit: @DPS0340
+-/
+
+namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R2_H4_R1
+
+open scoped BigOperators Classical
+
+def H1 : Prop :=
+  ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
+    1 ≤ padicValNat 2 n ∧
+    n = 2 ^ padicValNat 2 n * (n / 2 ^ padicValNat 2 n) ∧
+    Odd (n / 2 ^ padicValNat 2 n) ∧
+    2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n ∧
+    (2 ^ padicValNat 2 n + 1).primeFactors ⊆ n.primeFactors.erase 2
+
+def H2 : Prop :=
+  ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 1 ≤ padicValNat 2 n →
+    (Odd (padicValNat 2 n) →
+      3 ∈ n.primeFactors.erase 2 ∧
+      ∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 → q % 8 = 1 ∨ q % 8 = 3) ∧
+    (padicValNat 2 n % 4 = 2 →
+      5 ∈ n.primeFactors.erase 2 ∧
+      ∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 → q % 4 = 1) ∧
+    (4 ∣ padicValNat 2 n →
+      ¬ 3 ∣ 2 ^ padicValNat 2 n + 1 ∧ ¬ 5 ∣ 2 ^ padicValNat 2 n + 1 ∧
+      ∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 → q % 8 = 1)
+
+def H3 : Prop :=
+  ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 1 ≤ padicValNat 2 n →
+    let P := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
+    let Q := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
+    Disjoint P Q ∧ P ∪ Q = n.primeFactors.erase 2 ∧
+    ((1 : ℚ) + ((2 : ℚ) ^ padicValNat 2 n)⁻¹) *
+      (∏ p ∈ n.primeFactors.erase 2, (1 + ((p : ℚ) ^ n.factorization p)⁻¹)) = 2 ∧
+    (4 / 3 : ℚ) ≤ ∏ p ∈ n.primeFactors.erase 2, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) ∧
+    ∏ p ∈ n.primeFactors.erase 2, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) < 2
+
+def H4 : Prop :=
+  ∃ A : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ Squarefree (n / 2 ^ padicValNat 2 n) →
+    1 ≤ padicValNat 2 n → 4 ∣ padicValNat 2 n →
+    ¬ 3 ∣ 2 ^ padicValNat 2 n + 1 → ¬ 5 ∣ 2 ^ padicValNat 2 n + 1 →
+    (∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 → q % 8 = 1) →
+    let S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
+    let R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
+    padicValNat 2 n + 1 =
+      ∑ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p).factorization 2 →
+    (∀ q : ℕ, q.Prime → q ∣ 2 ^ padicValNat 2 n + 1 →
+      q ∈ n.primeFactors.erase 2 ∧ 17 ≤ q ∧ (1 + q ^ n.factorization q).factorization 2 = 1) →
+    (S.filter (fun p => p % 4 = 3)).card + S.card + R.card ≤ padicValNat 2 n + 1 →
+    1 ≤ R.card →
+    3 ≤ padicValNat 2 n →
+    Odd (n / 2 ^ padicValNat 2 n) →
+    (Odd (padicValNat 2 n) → 3 ∈ n.primeFactors.erase 2) →
+    (4 / 3 : ℚ) ≤ ∏ p ∈ n.primeFactors.erase 2, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) →
+    padicValNat 2 n ≤ A
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R2.H4 := by
+  intro _ed_h1 _ed_h2 _ed_h3 _ed_h4
+  obtain ⟨A, _ed_hA⟩ := _ed_h4
+  refine ⟨max 2 A, fun n _ed_hn _h0 _h1 _h2 _h3 _h4 _h5 _h6 _h7 _h8 _h9 => ?_⟩
+  by_cases _ed_hcut : padicValNat 2 n ≤ 2
+  · exact _ed_hcut.trans (le_max_left 2 A)
+  · have _ed_hge : 3 ≤ padicValNat 2 n := Nat.lt_of_not_ge _ed_hcut
+    obtain ⟨_ed_ha1, _, _ed_hodd, _, _⟩ := _ed_h1 n _ed_hn
+    obtain ⟨_ed_hqr1, _, _⟩ := _ed_h2 n _ed_hn _ed_ha1
+    obtain ⟨_, _, _, _ed_h43, _⟩ := _ed_h3 n _ed_hn _ed_ha1
+    exact (_ed_hA n _ed_hn _h0 _h1 _h2 _h3 _h4 _h5 _h6 _h7 _h8 _h9 _ed_hge _ed_hodd (fun _ed_h => (_ed_hqr1 _ed_h).1) _ed_h43).trans (le_max_right 2 A)
+
+end OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H3_R2_H4_R1
