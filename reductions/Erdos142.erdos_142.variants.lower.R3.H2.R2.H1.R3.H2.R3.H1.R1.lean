@@ -1,0 +1,43 @@
+import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R3_H2_R3
+
+/-!
+# Subset cardinality, reciprocal-sum nonnegativity, and disjoint union additivity (R1) for Erdos142.erdos_142.variants.lower.R3.H2.R2.H1.R3.H2.R3.H1
+
+Credit: @DPS0340
+-/
+
+namespace OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R3_H2_R3_H1_R1
+
+open Filter Real Finset Erdos142
+open scoped BigOperators
+
+def H1 : Prop :=
+  ∀ A B : Finset ℕ, A ⊆ B → A.card ≤ B.card
+
+def H2 : Prop :=
+  ∀ A : Finset ℕ, 0 ≤ ∑ n ∈ A, (1 : ℝ) / n
+
+def H3 : Prop :=
+  ∀ A B : Finset ℕ, Disjoint A B → (A ∪ B).card = A.card + B.card
+
+def H4 : Prop :=
+  (∀ A B : Finset ℕ, A ⊆ B → A.card ≤ B.card) →
+  (∀ A : Finset ℕ, 0 ≤ ∑ n ∈ A, (1 : ℝ) / n) →
+  (∀ A B : Finset ℕ, Disjoint A B → (A ∪ B).card = A.card + B.card) →
+  (
+    ∀ (p : ℕ) [Fact p.Prime] (E : Finset (ZMod p)),
+        (¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 4 → a + (i : ZMod p) * d ∈ E) →
+        let α : ℝ := (E.card : ℝ) / (p : ℝ)
+        let f : ZMod p → ℝ := fun x => (if x ∈ E then (1 : ℝ) else 0) - α
+        2 ≤ α ^ 3 * (p : ℝ) →
+        (p : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8 ≤
+          ∑ x : ZMod p, ∑ h₁ : ZMod p, ∑ h₂ : ZMod p, ∑ h₃ : ZMod p,
+            f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
+            f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)
+  )
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R3_H2_R3.H1 := by
+  intro h1 h2 h3 h4
+  exact h4 h1 h2 h3
+
+end OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H1_R3_H2_R3_H1_R1
