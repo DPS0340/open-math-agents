@@ -1,87 +1,83 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 
--- Step Erdos1052.erdos_1052.R2.H2.R2.H2.R1.H1.R2.H2.R1.H1: for odd a, -2 is a square mod q so q is 1 or 3 mod 8; the valuations of 1+q follow, and a number 5 mod 6 has an odd prime factor 2 mod 3
-
-namespace OMA.P_Erdos1052_oddseed
-
-theorem v2_lt (m k : ℕ) (hm : m ≠ 0) (h : ¬ 2 ^ k ∣ m) : m.factorization 2 < k := by
-  by_contra hc
-  exact h ((Nat.prime_two.pow_dvd_iff_le_factorization hm).mpr (by omega))
-
--- A number that is 2 mod 3 has a prime factor that is 2 mod 3.
-theorem exists_two_mod_three : ∀ m : ℕ, m % 3 = 2 → ∃ w : ℕ, w.Prime ∧ w % 3 = 2 ∧ w ∣ m := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    intro hm
-    have hm1 : m ≠ 1 := by omega
-    have hp := Nat.minFac_prime hm1
-    obtain ⟨c, hc⟩ := Nat.minFac_dvd m
-    generalize m.minFac = p at hp hc
-    have hp2 := hp.two_le
-    rcases (by omega : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2) with h0 | h1 | h2
-    · exfalso
-      have h3 : m % 3 = 0 := by
-        rw [hc, Nat.mul_mod, h0]
-        simp
+private lemma exists_prime_mod3_eq_two : ∀ M : ℕ, M % 3 = 2 → ∃ w : ℕ, w.Prime ∧ w % 3 = 2 ∧ w ∣ M := by
+  intro M
+  induction M using Nat.strong_induction_on with
+  | h M ih =>
+    intro hM
+    let p := M.minFac
+    have hp : p.Prime := Nat.minFac_prime (by omega)
+    have hpd : p ∣ M := Nat.minFac_dvd M
+    obtain ⟨k, hk⟩ := hpd
+    have hk_pos : 0 < k := by
+      by_contra hk0
+      simp only [not_lt, Nat.le_zero] at hk0
+      subst hk0
       omega
-    · have hc3 : c % 3 = 2 := by
-        have e : m % 3 = c % 3 := by
-          rw [hc, Nat.mul_mod, h1, one_mul, Nat.mod_mod]
+    have hk_lt : k < M := by
+      have hp1 : 1 < p := hp.one_lt
+      nlinarith
+    have hpm3 : p % 3 = 1 ∨ p % 3 = 2 := by
+      have hpnot3 : ¬ 3 ∣ p := fun h3p => by
+        have : 3 ∣ M := h3p.trans ⟨k, hk⟩
         omega
-      have hclt : c < m := by
-        have h2c := Nat.mul_le_mul_right c hp2
-        rw [hc]
+      omega
+    rcases hpm3 with hp1 | hp2
+    · have hk2 : k % 3 = 2 := by
+        have hmul : (p * k) % 3 = (p % 3 * (k % 3)) % 3 := Nat.mul_mod p k 3
+        rw [← hk, hM, hp1] at hmul
         omega
-      obtain ⟨w, hw, hw3, hwd⟩ := ih c hclt hc3
-      refine ⟨w, hw, hw3, ?_⟩
-      rw [hc]
-      exact Dvd.dvd.mul_left hwd p
-    · exact ⟨p, hp, h2, ⟨c, hc⟩⟩
+      obtain ⟨w, hwp, hw2, hwk⟩ := ih k hk_lt hk2
+      exact ⟨w, hwp, hw2, hwk.trans ⟨p, by linarith⟩⟩
+    · exact ⟨p, hp, hp2, ⟨k, hk⟩⟩
 
--- For a prime q > 3 dividing 2^a + 1 with a odd, -2 is a square mod q, so q is 1 or 3 mod 8.
-theorem step : ∀ q a : ℕ, q.Prime → 3 < q → Odd a → q ∣ 2 ^ a + 1 →
-    (q % 8 = 1 ∨ q % 8 = 3) ∧
-    (q % 8 = 1 → (1 + q).factorization 2 = 1) ∧
-    (q % 8 = 3 → (1 + q).factorization 2 = 2) ∧
-    (q % 24 = 19 → ∃ w : ℕ, w.Prime ∧ w ≠ 2 ∧ w % 3 = 2 ∧ w ∣ ordCompl[2] (1 + q)) := by
-  rintro q a hq hq3 ⟨k, hk⟩ hd
-  haveI : Fact q.Prime := ⟨hq⟩
-  have h : (2 : ZMod q) ^ a = -1 := by
-    have h0 := (ZMod.natCast_eq_zero_iff (2 ^ a + 1) q).mpr hd
-    push_cast at h0
-    exact eq_neg_of_add_eq_zero_left h0
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1.H1 := by
+  intro q a hqp hq3 hodd hqd
+  have : Fact q.Prime := ⟨hqp⟩
+  obtain ⟨m, rfl⟩ := hodd
+  have hz0 : ((2 ^ (2 * m + 1) + 1 : ℕ) : ZMod q) = 0 :=
+    (ZMod.natCast_eq_zero_iff _ _).mpr hqd
   have hsq : IsSquare (-2 : ZMod q) := by
-    refine ⟨2 ^ (k + 1), ?_⟩
-    rw [← pow_add]
-    have e : k + 1 + (k + 1) = a + 1 := by omega
-    rw [e, pow_succ, h]
-    norm_num
-  have h8 := (ZMod.exists_sq_eq_neg_two_iff (by omega)).mp hsq
-  have hq1 : 1 + q ≠ 0 := by omega
-  have e4 : (2 : ℕ) ^ 2 = 4 := by norm_num
-  have e8 : (2 : ℕ) ^ 3 = 8 := by norm_num
-  have hB : q % 8 = 3 → (1 + q).factorization 2 = 2 := by
-    intro h3
-    have hlt := v2_lt (1 + q) 3 hq1 (by rw [e8]; omega)
-    have hge := (Nat.prime_two.pow_dvd_iff_le_factorization hq1).mp
-      (by rw [e4]; omega : 2 ^ 2 ∣ 1 + q)
+    refine ⟨(2 : ZMod q) ^ (m + 1), ?_⟩
+    have h1 : (2 : ZMod q) ^ (2 * m + 1) + 1 = 0 := by exact_mod_cast hz0
+    have h2 : (2 : ZMod q) ^ (m + 1) * (2 : ZMod q) ^ (m + 1) = 2 * (2 : ZMod q) ^ (2 * m + 1) := by
+      rw [← pow_add]
+      have : (m + 1) + (m + 1) = (2 * m + 1) + 1 := by omega
+      rw [this, pow_succ']
+    linear_combination -2 * h1 - h2
+  have hmod8 : q % 8 = 1 ∨ q % 8 = 3 :=
+    (ZMod.exists_sq_eq_neg_two_iff (p := q) (by omega)).mp hsq
+  have hv1 : q % 8 = 1 → (1 + q).factorization 2 = 1 := by
+    intro hq1
+    have hd1 : 2 ^ 1 ∣ 1 + q := by omega
+    have hnd2 : ¬ 2 ^ 2 ∣ 1 + q := by omega
+    have hge1 : 1 ≤ (1 + q).factorization 2 :=
+      (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mp hd1
+    have hlt2 : ¬ 2 ≤ (1 + q).factorization 2 := fun h2 =>
+      hnd2 ((Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mpr h2)
     omega
-  refine ⟨h8, ?_, hB, ?_⟩
-  · intro h1
-    have hlt := v2_lt (1 + q) 2 hq1 (by rw [e4]; omega)
-    have hge := (Nat.prime_two.dvd_iff_one_le_factorization hq1).mp (by omega)
+  have hv2 : q % 8 = 3 → (1 + q).factorization 2 = 2 := by
+    intro hq3_8
+    have hd2 : 2 ^ 2 ∣ 1 + q := by omega
+    have hnd3 : ¬ 2 ^ 3 ∣ 1 + q := by omega
+    have hge2 : 2 ≤ (1 + q).factorization 2 :=
+      (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mp hd2
+    have hlt3 : ¬ 3 ≤ (1 + q).factorization 2 := fun h3 =>
+      hnd3 ((Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mpr h3)
     omega
-  · intro h24
-    have hv := hB (by omega)
-    obtain ⟨w, hw, hw3, hwd⟩ := exists_two_mod_three ((1 + q) / 4) (by omega)
-    refine ⟨w, hw, ?_, hw3, ?_⟩
-    · rintro rfl
-      omega
-    · rw [hv, e4]
-      exact hwd
-
-end OMA.P_Erdos1052_oddseed
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H2_R1_H1_R2_H2_R1.H1 :=
-  OMA.P_Erdos1052_oddseed.step
+  refine ⟨hmod8, hv1, hv2, ?_⟩
+  intro hq19
+  have hfac2 : (1 + q).factorization 2 = 2 := hv2 (by omega)
+  have hord_eq : ordCompl[2] (1 + q) = (1 + q) / 4 := by
+    change (1 + q) / 2 ^ (1 + q).factorization 2 = (1 + q) / 4
+    rw [hfac2]
+    rfl
+  have hord_mod3 : ordCompl[2] (1 + q) % 3 = 2 := by
+    rw [hord_eq]
+    omega
+  obtain ⟨w, hwp, hw2, hwd⟩ := exists_prime_mod3_eq_two _ hord_mod3
+  have hw_ne2 : w ≠ 2 := by
+    intro rfl
+    exact Nat.not_dvd_ordCompl Nat.prime_two (by omega : 1 + q ≠ 0) hwd
+  exact ⟨w, hwp, hw_ne2, hw2, hwd⟩
