@@ -1,104 +1,85 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H1_R3_H4_R1
-import Mathlib
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H3.R1.H1.R3.H4.R1.H1: a prime p = 5 (mod 24) divides both
--- 1 + 2^a and 1 + 3^e. Since p = 5 (mod 8), 2 is a quadratic non-residue, and since p = 1 (mod 4) and
--- p = 2 (mod 3), quadratic reciprocity makes 3 a non-residue too; Euler's criterion gives
--- 2^((p-1)/2) = 3^((p-1)/2) = -1 (mod p). The exponents a and e are odd multiples of (p-1)/2, so
--- 2^a = 3^e = -1 (mod p). Both 1 + 2^a and 1 + 3^e are factors of the unitary divisor sum
--- 2 n = prod (1 + q^(v_q(n))), so p^2 divides 2 n, hence n.
+private lemma not_sq_two_zmod3 : ¬ IsSquare (2 : ZMod 3) := by
+  rintro ⟨r, hr⟩
+  fin_cases r <;> revert hr <;> decide
 
-namespace OMAStepE1052Euler
-
-theorem two_pow_half (p : ℕ) [Fact p.Prime] (h8 : p % 8 = 5) :
-    (2 : ZMod p) ^ (p / 2) = -1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H1_R3_H4_R1.H1 := by
+  intro n p hn h3 hp hp24 ha4 hb4 hda hdb
+  have : Fact p.Prime := ⟨hp⟩
+  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   have hp2 : p ≠ 2 := by omega
-  have h := legendreSym.eq_pow p 2
-  rw [legendreSym.at_two hp2, ZMod.χ₈_nat_eq_if_mod_eight, if_neg (by omega),
-    if_neg (by omega)] at h
-  push_cast at h
-  exact h.symm
-
-theorem three_pow_half (p : ℕ) [Fact p.Prime] (h4 : p % 4 = 1) (h3 : p % 3 = 2) :
-    (3 : ZMod p) ^ (p / 2) = -1 := by
-  haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  have hrec := legendreSym.quadratic_reciprocity_one_mod_four (p := p) (q := 3) h4 (by norm_num)
-  have hrec' : legendreSym p 3 = legendreSym 3 p := by
-    push_cast at hrec
-    exact hrec.symm
-  have h3p : legendreSym 3 (p : ℤ) = -1 := by
-    rw [legendreSym.mod 3 (p : ℤ)]
-    have hm : (p : ℤ) % ((3 : ℕ) : ℤ) = 2 := by
+  have hp3 : p ≠ 3 := by omega
+  have hp4 : p % 4 = 1 := by omega
+  have hp8 : ¬ (p % 8 = 1 ∨ p % 8 = 7) := by omega
+  have hnsq2 : ¬ IsSquare (2 : ZMod p) := (ZMod.exists_sq_eq_two_iff hp2).not.mpr hp8
+  have hnsq3 : ¬ IsSquare (3 : ZMod p) := by
+    change ¬ IsSquare ((3 : ℕ) : ZMod p)
+    rw [ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one hp4 (by decide : (3 : ℕ) ≠ 2)]
+    have hp3_mod : (p : ZMod 3) = (2 : ZMod 3) := by
+      have : p % 3 = 2 := by omega
+      rw [← Nat.mod_add_div p 3, this]
       push_cast
+      ring_nf
+      rfl
+    rw [hp3_mod]
+    exact not_sq_two_zmod3
+  have h2_ne0 : (2 : ZMod p) ≠ 0 := by
+    intro hz
+    exact hp2 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp ((ZMod.natCast_eq_zero_iff 2 p).mp hz))
+  have h3_ne0 : (3 : ZMod p) ≠ 0 := by
+    intro hz
+    exact hp3 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp ((ZMod.natCast_eq_zero_iff 3 p).mp hz))
+  have h2_half : (2 : ZMod p) ^ (p / 2) = -1 :=
+    (ZMod.pow_div_two_eq_neg_one_or_one p h2_ne0).resolve_left (mt (ZMod.euler_criterion p h2_ne0).mpr hnsq2)
+  have h3_half : (3 : ZMod p) ^ (p / 2) = -1 :=
+    (ZMod.pow_div_two_eq_neg_one_or_one p h3_ne0).resolve_left (mt (ZMod.euler_criterion p h3_ne0).mpr hnsq3)
+  have hhalf_eq : p / 2 = 2 * (p / 4) := by omega
+  have dvd_pow_succ_of_mod (z e : ℕ) (he4 : e % 4 = 2) (hde : p / 4 ∣ e / 2)
+      (hz_half : (z : ZMod p) ^ (p / 2) = -1) : p ∣ 1 + z ^ e := by
+    obtain ⟨u, hu⟩ := hde
+    have hou : Odd u := by
+      rw [Nat.odd_iff]
+      by_contra! hev
+      have hu2 : u % 2 = 0 := by omega
+      have : (e / 2) % 2 = 0 := by rw [hu, Nat.mul_mod, hu2, mul_zero]; simp
       omega
-    rw [hm, legendreSym.at_two (by norm_num), ZMod.χ₈_nat_eq_if_mod_eight]
-    norm_num
-  have h := legendreSym.eq_pow p 3
-  rw [hrec', h3p] at h
-  push_cast at h
-  exact h.symm
-
-theorem main (n p : ℕ) (hn : Erdos1052.IsUnitaryPerfect n) (h3n : 3 ∣ n) (hp : p.Prime)
-    (h24 : p % 24 = 5) (ha : padicValNat 2 n % 4 = 2) (he : n.factorization 3 % 4 = 2)
-    (hda : p / 4 ∣ padicValNat 2 n / 2) (hde : p / 4 ∣ n.factorization 3 / 2) :
-    p ^ 2 ∣ n := by
-  haveI := Fact.mk hp
+    have he_eq : e = (p / 2) * u := by
+      have : e = 2 * (e / 2) := by omega
+      rw [this, hu, hhalf_eq]
+      ring
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    rw [he_eq, pow_mul, hz_half, hou.neg_one_pow]
+    ring
+  have hd2 : p ∣ 1 + 2 ^ (n.factorization 2) := by
+    rw [Nat.factorization_def n Nat.prime_two]
+    exact dvd_pow_succ_of_mod 2 (padicValNat 2 n) ha4 hda h2_half
+  have hd3 : p ∣ 1 + 3 ^ (n.factorization 3) :=
+    dvd_pow_succ_of_mod 3 (n.factorization 3) hb4 hdb h3_half
   have hn0 : n ≠ 0 := hn.2.ne'
-  have hhalf : p / 2 = 2 * (p / 4) := by omega
-  have h2 : (2 : ZMod p) ^ padicValNat 2 n = -1 := by
-    obtain ⟨α, hα⟩ := hda
-    have hodd : Odd α := by
-      have h1 : (padicValNat 2 n / 2) % 2 = 1 := by omega
-      rw [hα] at h1
-      exact (Nat.odd_mul.mp (Nat.odd_iff.mpr h1)).2
-    have hae : padicValNat 2 n = (p / 2) * α := by
-      have h2a : padicValNat 2 n = 2 * (padicValNat 2 n / 2) := by omega
-      rw [h2a, hα, hhalf]
-      ring
-    rw [hae, pow_mul, two_pow_half p (by omega), hodd.neg_one_pow]
-  have h3 : (3 : ZMod p) ^ n.factorization 3 = -1 := by
-    obtain ⟨β, hβ⟩ := hde
-    have hodd : Odd β := by
-      have h1 : (n.factorization 3 / 2) % 2 = 1 := by omega
-      rw [hβ] at h1
-      exact (Nat.odd_mul.mp (Nat.odd_iff.mpr h1)).2
-    have hbe : n.factorization 3 = (p / 2) * β := by
-      have h2e : n.factorization 3 = 2 * (n.factorization 3 / 2) := by omega
-      rw [h2e, hβ, hhalf]
-      ring
-    rw [hbe, pow_mul, three_pow_half p (by omega) (by omega), hodd.neg_one_pow]
-  have hd2 : p ∣ 1 + 2 ^ padicValNat 2 n := by
-    rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [h2]
-    ring
-  have hd3 : p ∣ 1 + 3 ^ n.factorization 3 := by
-    rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [h3]
-    ring
-  have hbal := OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul hn
-  have h2n : 2 ∣ n := dvd_of_one_le_padicValNat (by omega)
-  have h2mem : 2 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2n, hn0⟩
-  have h3mem : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3n, hn0⟩
-  have hsub : ({2, 3} : Finset ℕ) ⊆ n.primeFactors := by
-    intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
-    · exact h2mem
-    · rw [Finset.mem_singleton.mp hx]
-      exact h3mem
-  have hdvd := Finset.prod_dvd_prod_of_subset _ _ (fun q => 1 + q ^ n.factorization q) hsub
-  rw [Finset.prod_pair (by norm_num : (2 : ℕ) ≠ 3), hbal,
-    Nat.factorization_def n Nat.prime_two] at hdvd
-  have hp2 : p ^ 2 ∣ 2 * n := by
-    rw [pow_two]
-    exact (Nat.mul_dvd_mul hd2 hd3).trans hdvd
+  have h2mem : 2 ∈ n.primeFactors := by
+    have ha_ne0 : n.factorization 2 ≠ 0 := by
+      rw [Nat.factorization_def n Nat.prime_two]; omega
+    exact Nat.mem_primeFactors.mpr ⟨Nat.prime_two, Nat.dvd_of_factorization_pos ha_ne0, hn0⟩
+  have h3mem : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3, hn0⟩
+  have hpair_sub : ({2, 3} : Finset ℕ) ⊆ n.primeFactors := by
+    intro q hq
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+    rcases hq with rfl | rfl <;> assumption
+  have hprod_eq : ∏ q ∈ n.primeFactors, (1 + q ^ (n.factorization q)) = 2 * n := by
+    rw [← OMA.R_Erdos1052_erdos_1052_R1.sum_udiv_eq_prod hn0]
+    exact (OMA.R_Erdos1052_erdos_1052_R1.sum_udiv_of_isUnitaryPerfect hn).2
+  have hpair_dvd : (1 + 2 ^ (n.factorization 2)) * (1 + 3 ^ (n.factorization 3)) ∣ 2 * n := by
+    rw [← hprod_eq]
+    have hpair_prod : (∏ q ∈ ({2, 3} : Finset ℕ), (1 + q ^ (n.factorization q))) =
+        (1 + 2 ^ (n.factorization 2)) * (1 + 3 ^ (n.factorization 3)) := by simp
+    rw [← hpair_prod]
+    exact Finset.prod_dvd_prod_of_subset _ _ _ hpair_sub
+  have hp_sq_2n : p ^ 2 ∣ 2 * n := by
+    rw [sq]
+    exact dvd_trans (mul_dvd_mul hd2 hd3) hpair_dvd
   have hcop : Nat.Coprime (p ^ 2) 2 :=
-    Nat.Coprime.pow_left 2 ((Nat.coprime_primes hp Nat.prime_two).mpr (by omega))
-  exact hcop.dvd_of_dvd_mul_left hp2
-
-end OMAStepE1052Euler
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H1_R3_H4_R1.H1 :=
-  fun n p hn h3n hp h24 ha he hda hde =>
-    OMAStepE1052Euler.main n p hn h3n hp h24 ha he hda hde
+    ((Nat.coprime_primes hp Nat.prime_two).mpr hp2).pow_left 2
+  exact hcop.dvd_of_dvd_mul_left hp_sq_2n
