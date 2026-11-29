@@ -1,21 +1,15 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R3_H2_R2
 import Mathlib
--- Step Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R3.H2.R2.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R3.H2.R2
--- Credit: @weed1231
--- Uses the merged unitary divisor-sum lemmas sum_udiv_of_isUnitaryPerfect, sum_udiv_eq_prod and
--- prod_primeFactors_pow_self of reduction Erdos1052.erdos_1052.R2 (credit: adammcarter); the argument repeats our earlier
--- proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R4.H2.R1.H1.
 
-namespace OMA.Weed1052EvenOddPart
+namespace UnitaryTwoAdicR2
 
-theorem prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
+private lemma prod_eq_two_mul {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) :
     ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n := by
   obtain ⟨hpos, hs⟩ := OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_of_isUnitaryPerfect h
   rw [← OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_eq_prod hpos.ne']
   exact hs
 
--- A unitary perfect number is even.
-theorem padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNat 2 n := by
+private lemma padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNat 2 n := by
   have hprod := prod_eq_two_mul hn
   have hn0 : n ≠ 0 := hn.2.ne'
   have hself := OMA.R_Erdos1052_erdos_1052_R2.prod_primeFactors_pow_self hn0
@@ -48,9 +42,7 @@ theorem padic_pos {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 0 < padicValNa
     norm_num at h4
     omega
 
--- The factor 1 + 2^a of the prime 2 is odd and divides 2^(a+1) * (odd part), so it divides
--- the odd part.
-theorem two_pow_add_one_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
+private lemma two_pow_add_one_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (ha : 0 < padicValNat 2 n) :
     2 ^ padicValNat 2 n + 1 ∣ n / 2 ^ padicValNat 2 n := by
   have hprod := prod_eq_two_mul hn
@@ -70,9 +62,9 @@ theorem two_pow_add_one_dvd {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     Nat.Coprime.pow_right _ (Nat.coprime_two_right.mpr hodd)
   exact hcop.dvd_of_dvd_mul_left hdvd
 
-end OMA.Weed1052EvenOddPart
+end UnitaryTwoAdicR2
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R3_H2_R2.H1 := by
   intro n hn
-  have ha := OMA.Weed1052EvenOddPart.padic_pos hn
-  exact ⟨ha, OMA.Weed1052EvenOddPart.two_pow_add_one_dvd hn ha⟩
+  have ha := UnitaryTwoAdicR2.padic_pos hn
+  exact ⟨ha, UnitaryTwoAdicR2.two_pow_add_one_dvd hn ha⟩
