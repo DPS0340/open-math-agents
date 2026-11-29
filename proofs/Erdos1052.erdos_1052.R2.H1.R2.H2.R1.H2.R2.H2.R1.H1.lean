@@ -1,67 +1,43 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1
+import Mathlib.Data.ZMod.Units
+import Mathlib.Data.Nat.Totient
+import Mathlib.GroupTheory.OrderOfElement
 
--- Step Erdos1052.erdos_1052.R2.H1.R2.H2.R1.H2.R2.H2.R1.H1: an order dividing 2r but not r has 2-adic valuation v2(r)+1 and its odd part divides that of r; it divides the totient of p^k
-
-namespace OMA.P_Erdos1052_ordpk
-
--- If d divides 2 r but not r then v2(d) = v2(r) + 1 and the odd part of d divides the odd part of r; the order of a unit divides the totient.
-theorem step : ∀ p k q r : ℕ, p.Prime → p ≠ 2 → q.Prime → q ≠ p → 1 ≤ k →
-    orderOf (q : ZMod (p ^ k)) ≠ 0 →
-    orderOf (q : ZMod (p ^ k)) ∣ 2 * r →
-    ¬ orderOf (q : ZMod (p ^ k)) ∣ r →
-    0 < r ∧
-    orderOf (q : ZMod (p ^ k)) ∣ p ^ (k - 1) * (p - 1) ∧
-    padicValNat 2 (orderOf (q : ZMod (p ^ k))) = padicValNat 2 r + 1 ∧
-    ordCompl[2] (orderOf (q : ZMod (p ^ k))) ∣ ordCompl[2] r := by
-  intro p k q r hp _ hq hqp hk ho0 hdvd hnd
-  have hr : 0 < r := by
-    rcases Nat.eq_zero_or_pos r with h | h
-    · exfalso
-      apply hnd
-      rw [h]
-      exact dvd_zero _
-    · exact h
-  have hr0 : r ≠ 0 := hr.ne'
-  have h2r0 : 2 * r ≠ 0 := by omega
-  have htot : orderOf (q : ZMod (p ^ k)) ∣ p ^ (k - 1) * (p - 1) := by
-    rw [← Nat.totient_prime_pow hp (by omega : 0 < k)]
-    apply orderOf_dvd_of_pow_eq_one
-    have hc : Nat.Coprime q (p ^ k) :=
-      Nat.Coprime.pow_right k ((Nat.coprime_primes hq hp).mpr hqp)
-    have h := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (Nat.ModEq.pow_totient hc)
-    push_cast at h
-    exact h
-  generalize orderOf (q : ZMod (p ^ k)) = d at ho0 hdvd hnd htot ⊢
-  have key : ∀ s, d.factorization s ≤ (if 2 = s then 1 else 0) + r.factorization s := by
-    intro s
-    have hle := (Nat.factorization_le_iff_dvd ho0 h2r0).mpr hdvd s
-    rw [Nat.factorization_mul two_ne_zero hr0, Finsupp.add_apply, Nat.prime_two.factorization,
-      Finsupp.single_apply] at hle
-    exact hle
-  refine ⟨hr, htot, ?_, ?_⟩
-  · rw [← Nat.factorization_def d Nat.prime_two, ← Nat.factorization_def r Nat.prime_two]
-    have k2 := key 2
-    rw [if_pos rfl] at k2
-    by_contra hne
-    apply hnd
-    rw [← Nat.factorization_le_iff_dvd ho0 hr0]
-    intro s
-    by_cases hs : 2 = s
-    · subst hs
-      omega
-    · have ks := key s
-      rw [if_neg hs, zero_add] at ks
-      exact ks
-  · have h1 := Nat.ordCompl_dvd_ordCompl_of_dvd hdvd 2
-    rw [Nat.ordCompl_mul 2 r 2] at h1
-    have e : ordCompl[2] 2 = 1 := by
-      have h2 := Nat.ordCompl_self_pow (k := 1) Nat.prime_two
-      rw [pow_one] at h2
-      exact h2
-    rw [e, one_mul] at h1
-    exact h1
-
-end OMA.P_Erdos1052_ordpk
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1.H1 :=
-  OMA.P_Erdos1052_ordpk.step
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H2_R1_H2_R2_H2_R1.H1 := by
+  intro p k q r hp _hp2 hq hqp hk hne hd2r hndr
+  have hr_pos : 0 < r := Nat.pos_of_ne_zero (fun hr0 => hndr (by simp [hr0]))
+  have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
+  have hcop : Nat.Coprime q (p ^ k) := ((Nat.coprime_primes hq hp).mpr hqp).pow_right k
+  let u : (ZMod (p ^ k))ˣ := ZMod.unitOfCoprime q hcop
+  have hu_ord : orderOf (q : ZMod (p ^ k)) = orderOf u := by
+    have hval : (u : ZMod (p ^ k)) = (q : ZMod (p ^ k)) := ZMod.coe_unitOfCoprime q hcop
+    rw [← hval, orderOf_units]
+  have hd_tot : orderOf (q : ZMod (p ^ k)) ∣ p ^ (k - 1) * (p - 1) := by
+    rw [hu_ord, ← Nat.totient_prime_pow hp (by omega : 0 < k), ← ZMod.card_units_eq_totient]
+    exact orderOf_dvd_card
+  set d := orderOf (q : ZMod (p ^ k))
+  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hd_split : 2 ^ d.factorization 2 * ordCompl[2] d = d := Nat.ordProj_mul_ordCompl_eq_self d 2
+  have hr_split : 2 ^ r.factorization 2 * ordCompl[2] r = r := Nat.ordProj_mul_ordCompl_eq_self r 2
+  have hnot2_od : ¬ 2 ∣ ordCompl[2] d := Nat.not_dvd_ordCompl Nat.prime_two hne
+  have hcop_od2 : Nat.Coprime (ordCompl[2] d) 2 :=
+    (Nat.prime_two.coprime_iff_not_dvd.mpr hnot2_od).symm
+  have hod_dvd_r : ordCompl[2] d ∣ r :=
+    hcop_od2.dvd_of_dvd_mul_left ((Nat.ordCompl_dvd d 2).trans hd2r)
+  have hod_dvd_or : ordCompl[2] d ∣ ordCompl[2] r :=
+    (hcop_od2.pow_right _).dvd_of_dvd_mul_left (hr_split.symm ▸ hod_dvd_r)
+  have hv_le : padicValNat 2 d ≤ padicValNat 2 r + 1 := by
+    have hdv2 : 2 ^ padicValNat 2 d ∣ 2 * r := pow_padicValNat_dvd.trans hd2r
+    have hle := (padicValNat_dvd_iff_le (by omega : 2 * r ≠ 0)).mp hdv2
+    rw [padicValNat.mul (by decide : 2 ≠ 0) hr_pos.ne', padicValNat.self one_lt_two] at hle
+    omega
+  have hv_not_le : ¬ padicValNat 2 d ≤ padicValNat 2 r := by
+    intro hle
+    apply hndr
+    have hfac_d : d.factorization 2 = padicValNat 2 d := Nat.factorization_def d Nat.prime_two
+    have hfac_r : r.factorization 2 = padicValNat 2 r := Nat.factorization_def r Nat.prime_two
+    have hpow : 2 ^ d.factorization 2 ∣ 2 ^ r.factorization 2 :=
+      Nat.pow_dvd_pow 2 (by omega)
+    rw [← hd_split, ← hr_split]
+    exact mul_dvd_mul hpow hod_dvd_or
+  exact ⟨hr_pos, hd_tot, by omega, hod_dvd_or⟩
